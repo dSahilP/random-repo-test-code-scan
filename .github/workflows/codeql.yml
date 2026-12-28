@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - dev
+      - "securefix/**"
 
   pull_request:
     branches:
