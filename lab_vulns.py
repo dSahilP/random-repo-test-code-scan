@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import yaml
 from flask import Flask, make_response, render_template_string, request
+import pytest
+import lab_vulns
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = "hardcoded-dev-secret-key-12345"  # Hardcoded secret / weak key pattern
@@ -107,6 +109,40 @@ def weak_crypto_and_temp(password: str):
     tmp_path = tempfile.mktemp()  # Insecure temporary file (CWE-377)
     print("Debug password:", password)  # Clear-text logging of sensitive info (CWE-532)
     return md5_digest, sha1_digest, tmp_path
+
+@pytest.fixture()
+def client(tmp_path, monkeypatch):
+    # The app opens "test.db" in the current folder, so use a temporary one.
+    monkeypatch.chdir(tmp_path)
+    conn = sqlite3.connect("test.db")
+    conn.execute("CREATE TABLE users (id INTEGER, username TEXT, role TEXT, email TEXT)")
+    conn.execute("INSERT INTO users VALUES (1, 'asha', 'user', 'asha@example.com')")
+    conn.commit()
+    conn.close()
+    return lab_vulns.app.test_client()
+
+
+@pytest.mark.parametrize("url", ["/cmd1?target=127.0.0.1", "/cmd2?arg=hello"])
+def test_command_routes_answer(client, url):
+    assert client.get(url).get_data(as_text=True) == "ok"
+
+
+@pytest.mark.parametrize("url,expected", [
+    ("/sql1?id=1", "asha"),
+    ("/sql2?role=user", "asha"),
+    ("/sql3?email=asha@example.com", "1"),
+    ("/deserialize2?yaml=a:%201", "'a': 1"),
+    ("/xss?name=guest", "Hello guest"),
+    ("/cookie?val=test", "cookie set"),
+])
+def test_normal_input_still_works(client, url, expected):
+    response = client.get(url)
+    assert response.status_code == 200
+    assert expected in response.get_data(as_text=True)
+
+
+def test_helper_returns_three_values():
+    assert len(lab_vulns.weak_crypto_and_temp("example")) == 3
 
 
 if __name__ == "__main__":
