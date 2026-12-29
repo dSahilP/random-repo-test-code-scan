@@ -23,7 +23,7 @@ def get_user():
 def ping_host():
     # CWE-78: OS Command Injection — untrusted input passed to shell command
     host = request.args.get("host", "127.0.0.1")
-    output = subprocess.check_output(f"ping -c 1 {host}", shell=True, text=True)
+    output = subprocess.check_output(["ping", "-c", "1", host], text=True)
     return {"output": output}
 
 
