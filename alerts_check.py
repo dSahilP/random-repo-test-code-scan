@@ -56,7 +56,8 @@ def read_file():
 def render_tpl():
     # Template injection / XSS (py/code-injection or py/reflective-xss)
     tpl = request.args["tpl"]
-    return Template(tpl).render()
+    safe_tpl = Template("<h1>{{ content }}</h1>")
+    return safe_tpl.render(content=tpl.replace("<", "&lt;").replace(">", "&gt;"))
 
 
 @app.route("/load-pickle", methods=["POST"])
