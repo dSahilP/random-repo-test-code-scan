@@ -31,6 +31,10 @@ def ping_host():
 def read_file():
     # CWE-22: Path Traversal — untrusted filename joined directly with base directory
     filename = request.args.get("name", "readme.txt")
+    if ".." in filename or filename.startswith("/"):
+        return "Invalid filename", 400
     filepath = os.path.join("/var/data/reports", filename)
+    if not os.path.commonpath(["/var/data/reports", os.path.realpath(filepath)]).startswith("/var/data/reports"):
+        return "Invalid file path", 400
     with open(filepath, "r", encoding="utf-8") as f:
         return f.read()
