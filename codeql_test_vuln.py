@@ -30,7 +30,7 @@ def ping_host():
 @app.route("/file")
 def read_file():
     # CWE-22: Path Traversal — untrusted filename joined directly with base directory
-    filename = request.args.get("name", "readme.txt")
+    filename = os.path.basename(request.args.get("name", "readme.txt"))
     filepath = os.path.join("/var/data/reports", filename)
     with open(filepath, "r", encoding="utf-8") as f:
         return f.read()
