@@ -4,7 +4,7 @@ import sqlite3
 import subprocess
 import urllib.request
 from flask import Flask, request
-from jinja2 import Environment, select_autoescape
+from jinja2 import Template
 import yaml
 
 app = Flask(__name__)
@@ -56,9 +56,7 @@ def read_file():
 def render_tpl():
     # Template injection / XSS (py/code-injection or py/reflective-xss)
     tpl = request.args["tpl"]
-    env = Environment(autoescape=select_autoescape(['html', 'xml']))
-    template = env.from_string(tpl)
-    return template.render()
+    return Template(tpl).render()
 
 
 @app.route("/load-pickle", methods=["POST"])
